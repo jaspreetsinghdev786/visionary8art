@@ -1,26 +1,575 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Visionary8Art design system.
+ * Palette is taken from the product photography: warm plaster walls, dark walnut,
+ * matte black frames and brass lettering.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: #f6f1e8;
+  --color-bone: #ece4d6;
+  --color-card: #fbf8f2;
+  --color-ink: #17130f;
+  --color-ink-soft: #3b342c;
+  --color-muted: #6f665a;
+  --color-line: #d9cfbe;
+  --color-brass: #9a7332;
+  --color-brass-soft: #c9a86a;
+  --color-walnut: #3d2616;
+  --color-danger: #a3301f;
+  --color-success: #2f6b46;
+  --color-leaf: #3f5c16;
+  --color-leaf-deep: #314911;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), ui-serif, Georgia, serif;
+  --font-hero: var(--font-hero-face), ui-serif, Georgia, serif;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --header-height: 4.5rem;
+}
+
+html {
+  scroll-padding-top: calc(var(--header-height) + 1rem);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Home hero headline: a serif with a true italic. A class, so it outranks the heading rule above. */
+.hero-title {
+  font-family: var(--font-hero);
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    /* Darker than --color-brass: small caps text needs 4.5:1 on paper. */
+    color: #7a5820;
+  }
+
+  /* Form controls: at least 1rem so iOS does not zoom, 48px tap targets. */
+  .input {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    font: inherit;
+    font-size: max(1rem, 1em);
+    color: var(--color-ink);
+    background: var(--color-card);
+    border: 1px solid #8c8171;
+    border-radius: var(--radius-md);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input:hover {
+    border-color: var(--color-ink-soft);
+  }
+  .input:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+  /* Errors appear only after the visitor has interacted with the field. */
+  .input:user-invalid,
+  .input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 1px var(--color-danger);
+  }
+  textarea.input {
+    min-height: 6.5rem;
+    resize: vertical;
+  }
+  select.input {
+    appearance: none;
+    padding-right: 2.4rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2317130f' stroke-width='1.5'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.95rem center;
+  }
+  .label {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+  }
+  .hint {
+    margin-top: 0.3rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+  .field-error {
+    margin-top: 0.3rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-danger);
+  }
+
+  /* Swipeable row that bleeds to the screen edge; utilities turn it back into a grid on wide screens. */
+  .rail {
+    --pad: clamp(1.25rem, 4vw, 3rem);
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: var(--pad);
+    scroll-padding-inline: var(--pad);
+    overscroll-behavior-x: contain;
+  }
+  .rail > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-ink);
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* ───────────── Liquid glass header ───────────── */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  container-type: scroll-state;
+  container-name: site-header;
+}
+
+.glass {
+  position: relative;
+  /* Plain frosted fallback: every browser, every phone. */
+  background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 9%, transparent);
+  transition: box-shadow 0.3s var(--ease-out-soft), background-color 0.3s;
+}
+/* Specular edge: a bright rim on top, a soft inner shade below. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -8px 16px -12px rgb(23 19 15 / 0.18);
+}
+
+/*
+ * Refraction: content scrolling under the bar bends, like thick glass.
+ * Only on desktop-class pointers, only when motion is welcome. Browsers that
+ * cannot use an SVG filter in backdrop-filter drop this declaration and keep the blur above.
+ */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .glass {
+    backdrop-filter: url(#liquid-glass) blur(6px) saturate(1.6);
+    background: color-mix(in srgb, var(--color-paper) 58%, transparent);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Lift the bar once it is actually stuck. Progressive: other browsers keep the flat bar. */
+@container site-header scroll-state(stuck: top) {
+  .glass {
+    box-shadow: 0 10px 30px -18px rgb(23 19 15 / 0.45);
+  }
+}
+
+/* ───────────── Dialogs (quick view, mobile menu) ───────────── */
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(23 19 15 / 0.55);
+  opacity: 0;
+  transition:
+    opacity 0.25s ease-out,
+    display 0.25s,
+    overlay 0.25s;
+  transition-behavior: allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.sheet,
+.drawer {
+  opacity: 0;
+  transition:
+    opacity 0.25s ease-out,
+    translate 0.3s var(--ease-out-soft),
+    display 0.3s,
+    overlay 0.3s;
+  transition-behavior: allow-discrete;
+}
+.sheet[open],
+.drawer[open] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    translate: 0 1.25rem;
+  }
+  .drawer {
+    translate: -100% 0;
+  }
+  .sheet[open],
+  .drawer[open] {
+    translate: 0 0;
+  }
+  @starting-style {
+    .sheet[open] {
+      translate: 0 1.25rem;
+    }
+    .drawer[open] {
+      translate: -100% 0;
+    }
+  }
+}
+@starting-style {
+  .sheet[open],
+  .drawer[open] {
+    opacity: 0;
+  }
+}
+
+/* ───────────── Product imagery ───────────── */
+
+.zoom-frame {
+  overflow: hidden;
+  background: var(--color-bone);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .zoom-frame img {
+    transition: scale 0.7s var(--ease-out-soft);
+  }
+  .group:hover .zoom-frame img,
+  .zoom-frame:hover img {
+    scale: 1.03;
+  }
+}
+
+/* Decorative rise-in as a block scrolls into view. Browsers without view timelines just show it. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes rise-in {
+      from {
+        opacity: 0;
+        translate: 0 1.5rem;
+      }
+    }
+    .reveal {
+      animation: rise-in auto var(--ease-out-soft) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+/* Load and hover motion. Compositor-only properties; all of it is skipped for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+  @keyframes settle {
+    from {
+      scale: 1.06;
+    }
+  }
+  /* Each page fades in as it is opened. */
+  .page-enter {
+    animation: fade-up 0.45s var(--ease-out-soft) backwards;
+  }
+  /* Hero copy arrives line by line; the photo settles without hiding, so it still paints at once. */
+  .hero-in > * {
+    animation: fade-up 0.7s var(--ease-out-soft) backwards;
+  }
+  .hero-in > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .hero-in > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .hero-in > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .hero-in > :nth-child(5) {
+    animation-delay: 0.32s;
+  }
+  .hero-photo img {
+    animation: settle 1.4s var(--ease-out-soft) backwards;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /* Cards in a row rise one after another as the row scrolls in. */
+    .stagger > * {
+      animation: rise-in auto var(--ease-out-soft) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 18%;
+    }
+    .stagger > :nth-child(4n + 2) {
+      animation-range: entry 8% cover 22%;
+    }
+    .stagger > :nth-child(4n + 3) {
+      animation-range: entry 16% cover 26%;
+    }
+    .stagger > :nth-child(4n + 4) {
+      animation-range: entry 24% cover 30%;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Hover keeps the card still: the photo eases in slightly and a thin brass keyline fades in. */
+  .zoom-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--color-brass-soft);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  }
+  .group:hover .zoom-frame::after,
+  .zoom-frame:hover::after,
+  .group:focus-within .zoom-frame::after {
+    opacity: 1;
+  }
+}
+
+/*
+ * Shop filters: a disclosure on phones, permanently open beside the grid on wide screens.
+ * Unlayered so it beats the utility classes on the summary. Browsers without
+ * ::details-content keep the working disclosure at every width.
+ */
+@media (min-width: 64rem) {
+  @supports selector(::details-content) {
+    .filters > summary {
+      display: none;
+    }
+    .filters::details-content {
+      content-visibility: visible;
+    }
+  }
+}
+
+/*
+ * Page-switch loader. Hidden for the first 350 ms, so it only appears when the
+ * connection is slow enough to notice. The logo is revealed left to right, like handwriting.
+ */
+@keyframes loader-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes logo-write {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  60%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes loader-slide {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+.page-loader {
+  opacity: 0;
+  animation: loader-in 0.3s ease-out 0.35s forwards;
+}
+.loader-line::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--color-leaf);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-write {
+    animation: logo-write 2.2s var(--ease-out-soft) 0.35s infinite backwards;
+  }
+}
+.loader-line::after {
+  animation: loader-slide 1.4s ease-in-out 0.35s infinite backwards;
+}
+/* Reduced motion: no logo wipe, and the line slows down rather than stopping, so the page still reads as busy. */
+@media (prefers-reduced-motion: reduce) {
+  .loader-line::after {
+    animation-duration: 6s;
+  }
+}
+
+/* Horizontal gallery with native scroll snapping. */
+.snap-row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.snap-row > * {
+  scroll-snap-align: center;
+  flex: 0 0 100%;
+}
+
+/* Footer link groups: a disclosure on phones, always open from tablet width up. */
+@media (min-width: 40rem) {
+  @supports selector(::details-content) {
+    .fold > summary {
+      pointer-events: none;
+    }
+    .fold::details-content {
+      content-visibility: visible;
+    }
+  }
+}
+
+/* Question-and-answer lists built from adjacent <details>. The chevron sits before the label. */
+.accordion > details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  cursor: pointer;
+}
+.accordion > details > summary::-webkit-details-marker {
+  display: none;
+}
+.accordion > details > summary::before {
+  content: "";
+  flex-shrink: 0;
+  inline-size: 0.55em;
+  block-size: 0.55em;
+  border-inline-end: 2px solid var(--color-leaf);
+  border-block-end: 2px solid var(--color-leaf);
+  /* Closed: points toward the inline end. Open: points down. */
+  rotate: -45deg;
+}
+.accordion > details > summary:dir(rtl)::before {
+  rotate: 135deg;
+}
+.accordion > details[open] > summary::before {
+  rotate: 45deg;
+}
+.accordion > details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.accordion > details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .accordion > details > summary::before {
+    transition: rotate 0.2s;
+  }
+  .accordion > details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Admin menu: a disclosure below 64rem, always open in the desktop sidebar. */
+@media (min-width: 64rem) {
+  @supports selector(::details-content) {
+    .fold-lg > summary {
+      display: none;
+    }
+    .fold-lg::details-content {
+      content-visibility: visible;
+    }
+  }
 }

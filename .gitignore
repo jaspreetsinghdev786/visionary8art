@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# local dev postgres cluster and uploads
+/.pgdata
+/public/uploads/*
+!/public/uploads/.gitkeep
+!.env.example
