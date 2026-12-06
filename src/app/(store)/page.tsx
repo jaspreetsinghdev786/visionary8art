@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Price } from "@/components/store/price";
 import { FollowText } from "@/components/store/follow-text";
-import { ProductGrid } from "@/components/store/product-card";
+import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-card";
 import {
   bestSellers,
   customizableProducts,
@@ -37,28 +38,12 @@ function SectionHeading({ title, href, linkLabel }: { title: string; href?: stri
 const CARD = "group flex h-full flex-col overflow-hidden rounded-sm border border-line bg-paper shadow-[0_1px_2px_rgb(23_19_15/0.06)] transition-shadow duration-300 hover:shadow-[0_10px_24px_-14px_rgb(23_19_15/0.35)]";
 
 export default async function HomePage() {
-  const [settings, banners, featured, sellers, customizable, preorders, categories, collections, reviews] = await Promise.all([
-    getSettings(),
-    homeBanners(),
-    featuredProducts(8),
-    bestSellers(4),
-    customizableProducts(12),
-    preorderProducts(4),
-    getCategories(),
-    getCollections(),
-    latestReviews(3),
-  ]);
+  // Only what the first screen needs. Everything lower streams in behind a placeholder (see the Suspense blocks).
+  const [settings, banners, categories] = await Promise.all([getSettings(), homeBanners(), getCategories()]);
 
   const hero = banners.find((banner) => banner.placement === "HOME_HERO");
   const promos = banners.filter((banner) => banner.placement === "HOME_PROMO");
   const heroImage = hero?.imageUrl ?? null;
-  // The first featured piece gets the spotlight when there are enough others to fill the row under it.
-  const spotlight = featured.length >= 5 ? featured[0] : null;
-  const steps = [
-    { title: "Choose a piece", body: "Pick from the shop, or ask for something that is not listed." },
-    { title: "Send your details", body: "Add names, dates, messages or your own photos on the product page." },
-    { title: "We make it for you", body: "The piece is built around what you sent." },
-  ];
   // "First sentence. Second sentence." in the banner title becomes a plain line and an accent line.
   const heroTitle = hero?.title ?? "Art for the home. Personal to you.";
   const split = heroTitle.indexOf(". ");
@@ -99,16 +84,16 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, "\\u003c") }} />
 
-      {/* Hero: full-width photo with the copy on the empty wall at wide sizes; copy above the photo on phones and tablets. */}
+      {/* Hero: full-width photo with the copy on the empty wall at wide sizes; same on tablets, with a soft wall-coloured fade under the copy; copy above the photo on phones. */}
       <section className="relative isolate overflow-hidden bg-[#ecd2a6]">
-        <div className="container-page lg:flex lg:min-h-[min(42.75vw,46rem)] lg:items-center">
-          <div className="hero-in py-10 sm:py-14 lg:w-[46%] lg:py-16">
+        <div className="container-page md:flex md:min-h-[29rem] md:items-center lg:min-h-[min(42.75vw,46rem)]">
+          <div className="hero-in py-10 sm:py-14 md:w-[46%] md:pr-6 lg:py-16 lg:pr-0">
             <p className="text-[0.78rem] font-semibold uppercase tracking-[0.34em] text-ink">{hero?.eyebrow ?? settings.storeName}</p>
-            <h1 className="hero-title mt-5 text-[clamp(2.4rem,4.7vw,5.25rem)]" aria-label={heroTitle}>
+            <h1 className="hero-title mt-5 text-[clamp(2.4rem,4.7vw,5.25rem)] md:max-lg:text-[clamp(2.1rem,4.4vw,2.75rem)]" aria-label={heroTitle}>
               <FollowText text={heroLead} className="block xl:whitespace-nowrap" />
               {heroAccent ? (
                 <em className="block text-leaf xl:whitespace-nowrap">
-                  <FollowText text={heroAccent} />
+                  <FollowText text={heroAccent} startAt={heroLead.replaceAll(" ", "").length + 4} />
                 </em>
               ) : null}
             </h1>
@@ -130,7 +115,7 @@ export default async function HomePage() {
           </div>
         </div>
         {heroImage ? (
-          <div className="hero-photo relative aspect-[4/3] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:aspect-auto">
+          <div className="hero-photo relative aspect-[4/3] sm:aspect-[16/9] md:absolute md:inset-0 md:-z-10 md:aspect-auto">
             <Image
               src={heroImage}
               alt=""
@@ -140,8 +125,10 @@ export default async function HomePage() {
               sizes="100vw"
               placeholder={heroImage === "/brand/hero-home.webp" ? "blur" : "empty"}
               blurDataURL={heroImage === "/brand/hero-home.webp" ? HERO_BLUR : undefined}
-              className="object-cover object-[76%_center] lg:object-center"
+              className="object-cover object-[76%_center] md:object-right lg:object-center"
             />
+            {/* Tablets crop the photo closer, so the copy needs a calm backdrop where the vase would sit under it. */}
+            <div className="absolute inset-0 hidden bg-linear-to-r from-[#ecd2a6] from-22% via-[#ecd2a6]/85 via-40% to-transparent to-56% md:max-lg:block" aria-hidden="true" />
           </div>
         ) : null}
       </section>
@@ -185,9 +172,62 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Lower sections arrive one after another; each shows a placeholder until its data is ready. */}
+      <Suspense fallback={<SectionSkeleton />}>
+        <FeaturedSection />
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton cards={3} />}>
+        <LowerSections promos={promos} />
+      </Suspense>
+
+      {/* Common questions */}
+      <section id="faq" aria-labelledby="faq-heading" className="accordion container-page max-w-4xl scroll-mt-24 py-14 lg:py-20">
+        <h2 id="faq-heading" className="reveal mb-6 text-4xl md:text-5xl lg:mb-8">
+          Common questions
+        </h2>
+        {faqs.map((faq) => (
+          <details key={faq.question} className="border-b border-line first-of-type:border-t">
+            <summary className="min-h-14 py-4 font-display text-lg md:text-xl">{faq.question}</summary>
+            <p className="max-w-2xl pb-5 pl-6 text-ink-soft">{faq.answer}</p>
+          </details>
+        ))}
+        <p className="mt-6 text-sm text-ink-soft">
+          Something else?{" "}
+          <Link href="/order-tracking" className="font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-[6px]">
+            Track an order
+          </Link>{" "}
+          or{" "}
+          <Link href="/custom-order" className="font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-[6px]">
+            send us a request
+          </Link>
+          .
+        </p>
+      </section>
+    </>
+  );
+}
+
+/** Stand-in for a home section that is still loading: a heading bar and a row of cards. */
+function SectionSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div className="container-page py-14 lg:py-20" role="status" aria-busy="true">
+      <span className="visually-hidden">Loading</span>
+      <div className="skeleton mb-8 h-11 w-72 max-w-full rounded-sm lg:mb-10" />
+      <ProductGridSkeleton count={cards} className={cards === 3 ? "grid gap-4 sm:grid-cols-3 lg:gap-5" : undefined} />
+    </div>
+  );
+}
+
+async function FeaturedSection() {
+  const [settings, featured] = await Promise.all([getSettings(), featuredProducts(8)]);
+  // The first featured piece gets the spotlight when there are enough others to fill the row under it.
+  const spotlight = featured.length >= 5 ? featured[0] : null;
+
+  return (
+    <>
       {/* Featured: one spotlight piece with its price, then four supporting pieces */}
       {featured.length ? (
-        <section className="container-page py-14 lg:py-20">
+        <section className="defer container-page py-14 lg:py-20">
           <SectionHeading title="Featured pieces" href="/shop" linkLabel="Shop all products" />
           {spotlight ? (
             <article className="reveal group relative grid overflow-hidden rounded-sm border border-line bg-card shadow-[0_1px_2px_rgb(23_19_15/0.06)] lg:grid-cols-[1.25fr_1fr]">
@@ -233,9 +273,30 @@ export default async function HomePage() {
         </section>
       ) : null}
 
+    </>
+  );
+}
+
+async function LowerSections({ promos }: { promos: Awaited<ReturnType<typeof homeBanners>> }) {
+  const [settings, sellers, customizable, preorders, collections, reviews] = await Promise.all([
+    getSettings(),
+    bestSellers(4),
+    customizableProducts(12),
+    preorderProducts(4),
+    getCollections(),
+    latestReviews(3),
+  ]);
+  const steps = [
+    { title: "Choose a piece", body: "Pick from the shop, or ask for something that is not listed." },
+    { title: "Send your details", body: "Add names, dates, messages or your own photos on the product page." },
+    { title: "We make it for you", body: "The piece is built around what you sent." },
+  ];
+
+  return (
+    <>
       {/* How personalisation works */}
       {customizable.length ? (
-        <section className="border-y border-line bg-[#f3e6cb] py-14 lg:py-20">
+        <section className="defer border-y border-line bg-[#f3e6cb] py-14 lg:py-20">
           <div className="container-page">
             <SectionHeading title="How personalisation works" href="/customized" linkLabel="See customizable pieces" />
             <ol className="stagger grid gap-4 sm:grid-cols-3 lg:gap-5">
@@ -274,7 +335,7 @@ export default async function HomePage() {
 
       {/* Best sellers: real sales only */}
       {sellers.length ? (
-        <section className="container-page pb-16 lg:pb-24">
+        <section className="defer container-page pb-16 lg:pb-24">
           <SectionHeading title="Most ordered" href="/shop?sort=popular" />
           <ProductGrid products={sellers} />
         </section>
@@ -282,11 +343,11 @@ export default async function HomePage() {
 
       {/* Pre-orders */}
       {preorders.length ? (
-        <section className="border-y border-line bg-bone/50 py-16 lg:py-24">
+        <section className="defer border-y border-line bg-bone/50 py-16 lg:py-24">
           <div className="container-page">
             <SectionHeading title="Reserve before it is made" href="/shop?availability=pre-order" />
             <p className="-mt-4 mb-9 max-w-2xl text-ink-soft">
-              These pieces are not in stock yet. Each product page shows its expected date and what is charged today.
+              These pieces are not ready yet. Each product page shows its expected date and what is charged today.
             </p>
             <ProductGrid products={preorders} />
           </div>
@@ -295,7 +356,7 @@ export default async function HomePage() {
 
       {/* Promotional banners */}
       {promos.length ? (
-        <section className="container-page grid gap-5 py-16 md:grid-cols-2">
+        <section className="defer container-page grid gap-5 py-16 md:grid-cols-2">
           {promos.map((promo) => (
             <div key={promo.id} className="relative flex min-h-72 flex-col justify-end overflow-hidden rounded-sm bg-walnut p-8 text-paper">
               {promo.imageUrl ? <Image src={promo.imageUrl} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover opacity-55" /> : null}
@@ -316,7 +377,7 @@ export default async function HomePage() {
 
       {/* Collections */}
       {collections.length ? (
-        <section className="bg-card py-14 lg:py-20">
+        <section className="defer bg-card py-14 lg:py-20">
           <div className="container-page">
             <SectionHeading title="Collections" href="/collections" linkLabel="All collections" />
             {/* Phones: compact rows so every collection and its whole photo is visible. Wide screens: three tall cards. */}
@@ -346,7 +407,7 @@ export default async function HomePage() {
 
       {/* Brand introduction: only what the business has written */}
       {settings.brandStory ? (
-      <section className="border-t border-line bg-bone/50 py-16 lg:py-24">
+      <section className="defer border-t border-line bg-bone/50 py-16 lg:py-24">
         <div className="container-page grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="eyebrow">About {settings.storeName}</p>
@@ -369,7 +430,7 @@ export default async function HomePage() {
 
       {/* Reviews: approved customer reviews only */}
       {reviews.length ? (
-        <section className="container-page py-16 lg:py-24">
+        <section className="defer container-page py-16 lg:py-24">
           <SectionHeading title="From our customers" />
           <ul className="grid gap-5 md:grid-cols-3">
             {reviews.map((review) => (
@@ -393,29 +454,6 @@ export default async function HomePage() {
           </ul>
         </section>
       ) : null}
-      {/* Common questions */}
-      <section id="faq" aria-labelledby="faq-heading" className="accordion container-page max-w-4xl scroll-mt-24 py-14 lg:py-20">
-        <h2 id="faq-heading" className="reveal mb-6 text-4xl md:text-5xl lg:mb-8">
-          Common questions
-        </h2>
-        {faqs.map((faq) => (
-          <details key={faq.question} className="border-b border-line first-of-type:border-t">
-            <summary className="min-h-14 py-4 font-display text-lg md:text-xl">{faq.question}</summary>
-            <p className="max-w-2xl pb-5 pl-6 text-ink-soft">{faq.answer}</p>
-          </details>
-        ))}
-        <p className="mt-6 text-sm text-ink-soft">
-          Something else?{" "}
-          <Link href="/order-tracking" className="font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-[6px]">
-            Track an order
-          </Link>{" "}
-          or{" "}
-          <Link href="/custom-order" className="font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-[6px]">
-            send us a request
-          </Link>
-          .
-        </p>
-      </section>
     </>
   );
 }

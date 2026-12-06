@@ -114,3 +114,19 @@ export function ProductGrid({ products, eagerCount = 0, className }: { products:
     </ul>
   );
 }
+
+/** Card-shaped placeholders in the same grid as ProductGrid, shown while products load. */
+export function ProductGridSkeleton({ count = 4, className = "grid grid-cols-2 gap-x-4 gap-y-10 max-[340px]:grid-cols-1 lg:grid-cols-4 lg:gap-x-6" }: { count?: number; className?: string }) {
+  return (
+    <div className={className} aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index}>
+          <div className="skeleton aspect-[4/5] rounded-sm" />
+          <div className="skeleton mt-4 h-3 w-1/3 rounded-sm" />
+          <div className="skeleton mt-2.5 h-4 w-4/5 rounded-sm" />
+          <div className="skeleton mt-2.5 h-4 w-1/4 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
+}

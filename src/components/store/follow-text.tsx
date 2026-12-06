@@ -8,7 +8,8 @@ import { useEffect, useRef } from "react";
  * on touch screens and slow phones the text is ordinary still text.
  * The parent heading carries the readable text in aria-label; the letters are decorative.
  */
-export function FollowText({ text, className }: { text: string; className?: string }) {
+/** `startAt` continues the letter-by-letter entrance from a previous line, so two lines arrive as one sweep. */
+export function FollowText({ text, className, startAt = 0 }: { text: string; className?: string; startAt?: number }) {
   const root = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -66,14 +67,21 @@ export function FollowText({ text, className }: { text: string; className?: stri
     };
   }, [text]);
 
+  // Position of each word's first letter in the whole text, for the entrance stagger.
+  const words = text.split(" ");
+  const offsets = words.map((_, position) => words.slice(0, position).join("").length);
+
   return (
     <span ref={root} aria-hidden="true" className={className}>
-      {text.split(" ").map((word, position, words) => (
+      {words.map((word, position) => (
         // Each word stays whole, so a line never breaks inside it.
         <span key={`${word}-${position}`} className="inline-block whitespace-nowrap">
           {Array.from(word).map((letter, index) => (
-            <span key={index} data-letter className="inline-block transition-[rotate] duration-200 ease-out">
-              {letter}
+            // Outer span rises in once on load; inner span is the one that leans toward the cursor.
+            <span key={index} className="letter-in inline-block" style={{ animationDelay: `${(startAt + offsets[position] + index) * 32}ms` }}>
+              <span data-letter className="inline-block transition-[rotate] duration-200 ease-out">
+                {letter}
+              </span>
             </span>
           ))}
           {position < words.length - 1 ? " " : null}

@@ -52,7 +52,7 @@ export function Gallery({ images, name }: { images: GalleryImage[]; name: string
         <div
           ref={track}
           onScroll={(event) => setIndex(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}
-          className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-sm bg-bone [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="shimmer flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-sm bg-bone [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {images.map((image, position) => (
             <div key={image.url} className="relative h-full w-full shrink-0 snap-center">

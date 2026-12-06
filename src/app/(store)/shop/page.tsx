@@ -17,7 +17,6 @@ const sorts = [
 
 const availabilities = [
   { value: "", label: "Any availability" },
-  { value: "in-stock", label: "In stock" },
   { value: "made-to-order", label: "Made to order" },
   { value: "pre-order", label: "Pre-order" },
 ] as const;

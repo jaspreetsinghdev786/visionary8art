@@ -203,9 +203,12 @@ export default async function AdminOverviewPage() {
         <li>
           <Stat label="Custom requests waiting" value={newRequests} href="/admin/custom-orders" />
         </li>
-        <li>
-          <Stat label="Low or out of stock" value={lowStock} href="/admin/inventory?low=1" />
-        </li>
+        {/* Pieces are made after an order arrives. This only appears if stock tracking is switched on for something. */}
+        {stock.length ? (
+          <li>
+            <Stat label="Low or out of stock" value={lowStock} href="/admin/inventory?low=1" />
+          </li>
+        ) : null}
         <li>
           <Stat label="Reviews to moderate" value={pendingReviews} href="/admin/reviews" />
         </li>

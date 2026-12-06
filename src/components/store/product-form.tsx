@@ -220,7 +220,7 @@ export function ProductForm({ product, variants, fields, currency, locale, giftW
 
       {isPreorder ? (
         <p className="rounded-sm border border-brass/35 bg-brass-soft/15 px-4 py-3 text-sm text-walnut">
-          <strong>This is a pre-order.</strong> It is not in stock today{expected ? ` and is expected ${expected}` : ""}. Dates can move; we will email you if they do.
+          <strong>This is a pre-order.</strong> It is not ready today{expected ? ` and is expected ${expected}` : ""}. Dates can move; we will email you if they do.
         </p>
       ) : null}
 

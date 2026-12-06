@@ -26,7 +26,6 @@ const groups: { label: string; links: { href: string; label: string; permission:
       { href: "/admin/products", label: "Products", permission: "catalog" },
       { href: "/admin/categories", label: "Categories", permission: "catalog" },
       { href: "/admin/collections", label: "Collections", permission: "catalog" },
-      { href: "/admin/inventory", label: "Inventory", permission: "inventory" },
       { href: "/admin/reviews", label: "Reviews", permission: "reviews" },
     ],
   },

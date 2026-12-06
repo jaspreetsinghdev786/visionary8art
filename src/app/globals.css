@@ -573,3 +573,80 @@ dialog[open]::backdrop {
     }
   }
 }
+
+/*
+ * Shop menu panel. The script sets data-open. Before the script has loaded
+ * (no data-ready yet) hovering or focusing the menu opens it with CSS alone.
+ */
+.mega-panel {
+  display: none;
+}
+.mega-panel[data-open="true"],
+.mega:not([data-ready]):is(:hover, :focus-within) > .mega-panel {
+  display: block;
+}
+
+/* Hero headline entrance: each letter rises out of a soft blur, one after another. Still text under reduced motion. */
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    translate: 0 0.55em;
+    rotate: 8deg;
+    filter: blur(6px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-in {
+    animation: letter-in 0.75s var(--ease-out-soft) backwards;
+    transform-origin: 0 100%;
+  }
+  /* The heading block itself must not also fade, or the letters would be hidden twice. */
+  .hero-in > .hero-title {
+    animation: none;
+  }
+}
+
+/*
+ * Loading placeholders.
+ * .skeleton: a block standing in for content that has not arrived yet.
+ * .zoom-frame / .shimmer: photo frames; the sweep shows until the photo paints over it,
+ * and stops by itself after a few passes so nothing animates behind loaded photos.
+ * Under reduced motion both are plain, still blocks.
+ */
+@keyframes shimmer {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 300% 0;
+  }
+}
+.skeleton {
+  background-color: var(--color-bone);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton,
+  .zoom-frame,
+  .shimmer {
+    background-image: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.6), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    background-position: 300% 0;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  .zoom-frame,
+  .shimmer {
+    animation-iteration-count: 8;
+  }
+  /* A frame with no photo is not loading anything, so it stays still. */
+  .zoom-frame:not(:has(img)) {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* Home sections below the first screen: the browser skips their layout and paint until they are near. */
+.defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44rem;
+}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,14 @@ export function MegaMenu({ categories, collections }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // True while a mouse is over the menu. Not every browser reports the pointer type on a click, so this is tracked here.
+  const hovering = useRef(false);
+  // False in the server-rendered page. Until the script runs, CSS opens the menu on hover and focus (see .mega).
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -43,6 +51,7 @@ export function MegaMenu({ categories, collections }: Props) {
   }, [open]);
 
   const hover = (next: boolean) => {
+    hovering.current = next;
     if (closeTimer.current) clearTimeout(closeTimer.current);
     if (next) setOpen(true);
     else closeTimer.current = setTimeout(() => setOpen(false), 160);
@@ -51,6 +60,8 @@ export function MegaMenu({ categories, collections }: Props) {
   return (
     <div
       ref={root}
+      className="mega"
+      data-ready={ready || undefined}
       onPointerEnter={(event) => event.pointerType === "mouse" && hover(true)}
       onPointerLeave={(event) => event.pointerType === "mouse" && hover(false)}
     >
@@ -59,7 +70,7 @@ export function MegaMenu({ categories, collections }: Props) {
         aria-expanded={open}
         aria-controls={panelId}
         // A mouse has already opened the menu by hovering, so its click must not toggle it shut again.
-        onClick={(event) => setOpen((value) => (event.nativeEvent as PointerEvent).pointerType === "mouse" ? true : !value)}
+        onClick={() => setOpen((value) => (hovering.current ? true : !value))}
         className="inline-flex items-center gap-1 rounded-sm px-3 py-2 text-[0.92rem] font-medium text-ink-soft transition-colors hover:bg-ink/6 hover:text-ink aria-expanded:bg-ink/6 aria-expanded:text-ink"
       >
         Shop
@@ -68,8 +79,8 @@ export function MegaMenu({ categories, collections }: Props) {
 
       <div
         id={panelId}
-        hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-line bg-paper shadow-[0_30px_60px_-30px_rgb(23_19_15/0.45)]"
+        data-open={open}
+        className="mega-panel absolute inset-x-0 top-full border-b border-line bg-paper shadow-[0_30px_60px_-30px_rgb(23_19_15/0.45)]"
       >
         <div className="container-page grid gap-10 py-9 lg:grid-cols-[1fr_15rem]">
           <ul className="grid grid-cols-4 gap-x-5 gap-y-6 xl:grid-cols-7">

@@ -63,7 +63,7 @@ export default async function CartPage() {
                 {line.isPreorder ? (
                   <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-walnut">
                     <Badge tone="ink">Pre-order</Badge>
-                    Not in stock yet{line.expectedAt ? `, expected ${formatDate(line.expectedAt, cart.locale)}` : ""}.
+                    {line.expectedAt ? `Expected ${formatDate(line.expectedAt, cart.locale)}.` : "Not ready yet."}
                     {line.deposit < line.lineTotal ? ` Deposit today ${money(line.deposit)}.` : ""}
                   </p>
                 ) : null}
